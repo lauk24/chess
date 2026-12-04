@@ -1,9 +1,7 @@
 package server.websocket;
 
 import com.google.gson.Gson;
-import org.eclipse.jetty.util.IO;
 import websocket.messages.ServerMessage;
-
 import java.io.IOException;
 import java.util.Map;
 import java.util.Set;
@@ -13,12 +11,13 @@ public class ConnectionManager {
     private final Map<Integer, Set<Connection>> games = new ConcurrentHashMap<>();
 
     public void add(int gameID, Connection connection) {
-        Set<Connection> set = games.get(gameID);
-        if (set == null) {
-            set = ConcurrentHashMap.newKeySet();
-            games.put(gameID, set);
+        games.computeIfAbsent(gameID, id -> ConcurrentHashMap.newKeySet()).add(connection);
+    }
+
+    public void sendTo(Connection connection, ServerMessage message) throws IOException {
+        if (connection.isOpen()) {
+            connection.send(new Gson().toJson(message));
         }
-        set.add(connection);
     }
 
     public void remove(int gameID, Connection connection) {
