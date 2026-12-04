@@ -36,7 +36,7 @@ public class Server {
         clearService = new ClearService(authDAO, gameDAO, userDAO);
         userService = new UserService(authDAO, userDAO);
         gameService = new GameService(authDAO, gameDAO);
-        webSocketHandler = new WebSocketHandler(new ConnectionManager());
+        webSocketHandler = new WebSocketHandler(new ConnectionManager(), gameDAO, authDAO);
 
         ClearHandler clearHandler = new ClearHandler(clearService);
         UserHandler userHandler = new UserHandler(userService);

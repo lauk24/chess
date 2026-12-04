@@ -1,16 +1,20 @@
 package server.websocket;
 import com.google.gson.Gson;
-import com.mysql.cj.Session;
+import dataaccess.AuthDAO;
+import dataaccess.GameDAO;
 import io.javalin.websocket.*;
-import org.eclipse.jetty.server.Authentication;
 import websocket.commands.UserGameCommand;
 
 
 public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsCloseHandler {
     private final ConnectionManager connections;
+    private final GameDAO gameDAO;
+    private final AuthDAO authDAO;
 
-    public WebSocketHandler(ConnectionManager connections)  {
+    public WebSocketHandler(ConnectionManager connections, GameDAO gameDAO, AuthDAO authDAO)  {
         this.connections = connections;
+        this.gameDAO = gameDAO;
+        this.authDAO = authDAO;
     }
 
     @Override
@@ -22,7 +26,7 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
     @Override
     public void handleMessage(WsMessageContext ctx) {
         UserGameCommand command = new Gson().fromJson(ctx.message(), UserGameCommand.class);
-        var connections = new SessionConnection(ctx.session);
+        var connection = new SessionConnection(ctx.session);
         switch (command.getCommandType()) {
             case CONNECT -> ;
             case MAKE_MOVE -> ;
