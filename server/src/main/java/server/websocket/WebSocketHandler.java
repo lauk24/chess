@@ -1,6 +1,7 @@
 package server.websocket;
 import com.google.gson.Gson;
 import dataaccess.AuthDAO;
+import dataaccess.DataAccessException;
 import dataaccess.GameDAO;
 import io.javalin.websocket.*;
 import model.AuthData;
@@ -44,7 +45,7 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
             switch (command.getCommandType()) {
                 case CONNECT -> connect(connection, auth.username(), game);
                 case MAKE_MOVE -> makeMove();
-                case LEAVE -> leave();
+                case LEAVE -> leave(connection, auth.username(), game);
                 case RESIGN -> resign();
             }
         } catch (Exception ex) {
@@ -55,7 +56,6 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
     private void connect(Connection connection, String username, GameData game) throws IOException {
         connections.add(game.gameID(), connection);
         connections.sendTo(connection, new LoadGameMessage(game.game()));
-
         String msg;
         if (username.equals(game.whiteUsername())) {
             msg = username + " joined as white player";
@@ -69,7 +69,15 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
 
     private void makeMove() {}
 
-    private void leave() {}
+    private void leave(Connection connection, String username, GameData game) throws DataAccessException, IOException {
+        if (username.equals(game.whiteUsername())) {
+            gameDAO.updateGame(new GameData(game.gameID(), null, game.blackUsername(), game.gameName(), game.game()));
+        } else if (username.equals(game.blackUsername())) {
+            gameDAO.updateGame(new GameData(game.gameID(), game.whiteUsername(), null, game.gameName(), game.game()));
+        }
+        connections.remove(game.gameID(), connection);
+        connections.broadcast(game.gameID(), null, new NotificationMessage(username + " left the game"));
+    }
 
     private void resign() {}
 
@@ -84,9 +92,5 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
     @Override
     public void handleClose(WsCloseContext ctx) {
         System.out.println("Websocket closed");
-    }
-
-    private void leave(Connection connection) {
-
     }
 }
