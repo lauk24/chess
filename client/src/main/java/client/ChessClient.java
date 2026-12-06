@@ -28,7 +28,7 @@ public class ChessClient implements ServerMessageObserver {
     private List<GameData> games = new ArrayList<>();
     private volatile ChessGame currentGame;
     private int currentGameID;
-    private boolean whiteBottom = true;
+    private volatile boolean whiteBottom = true;
 
     public ChessClient(int port) {
         server = new ServerFacade(port, this);
@@ -268,7 +268,9 @@ public class ChessClient implements ServerMessageObserver {
 
     private ChessPosition parsePosition(String posText) throws ResponseException {
         posText = posText.toLowerCase();
-        if (posText.length() != 2 || posText.charAt(0) < 'a' || posText.charAt(0) > 'h') {
+        if (posText.length() != 2
+                || posText.charAt(0) < 'a' || posText.charAt(0) > 'h'
+                || posText.charAt(1) < '1' || posText.charAt(1) > '8') {
             throw new ResponseException(ResponseException.Code.ClientError,
                     "Squares look like e2.");
         }
@@ -287,7 +289,7 @@ public class ChessClient implements ServerMessageObserver {
         if (state == State.PLAYING) {
             return """
                     redraw - Redraw the board
-                    move <FROM> <TO> [PROMOTION} - Make a move
+                    move <FROM> <TO> [PROMOTION] - Make a move
                     highlight <SQUARE> - Show all legal moves for a piece
                     resign - Forfeit the game
                     leave - Leave the game
