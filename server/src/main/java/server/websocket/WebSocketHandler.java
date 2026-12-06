@@ -75,6 +75,9 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
 
     private void makeMove(Connection connection, String username, GameData game, ChessMove move)
             throws InvalidMoveException, DataAccessException, IOException {
+        if (move == null) {
+            throw new IllegalArgumentException("no move provided");
+        }
         ChessGame chess = game.game();
         ChessGame.TeamColor userColor = null;
         if (username.equals(game.whiteUsername())) {
