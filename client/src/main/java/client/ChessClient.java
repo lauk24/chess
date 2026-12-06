@@ -1,7 +1,12 @@
 package client;
 import chess.ChessGame;
+import client.websocket.ServerMessageObserver;
 import model.GameData;
 import ui.BoardPrinter;
+import websocket.messages.ErrorMessage;
+import websocket.messages.LoadGameMessage;
+import websocket.messages.NotificationMessage;
+import websocket.messages.ServerMessage;
 
 import static ui.EscapeSequences.*;
 
@@ -10,23 +15,28 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Scanner;
 
-public class ChessClient {
+public class ChessClient implements ServerMessageObserver {
     private enum State {
         SIGNED_OUT,
-        SIGNED_IN
+        SIGNED_IN,
+        PLAYING
     }
 
     private final ServerFacade server;
     private State state = State.SIGNED_OUT;
+    Scanner scanner = new Scanner(System.in);
     private List<GameData> games = new ArrayList<>();
+    private volatile ChessGame currentGame;
+    private int currentGameID;
+    private boolean whiteBottom = true;
 
     public ChessClient(int port) {
-        server = new ServerFacade(port);
+        server = new ServerFacade(port, this);
     }
 
     public void run() {
         System.out.println("Welcome to chess! Type help to view commands");
-        Scanner scanner = new Scanner(System.in);
+
         var result = "";
         while (!result.equals("quit")) {
             printPrompt();
@@ -140,7 +150,7 @@ public class ChessClient {
                     "The game number must be a positive integer.");
         }
         games = server.listGames();
-        if (number >= 1 || number < games.size()) {
+        if (number >= 1 && number < games.size()) {
             return games.get(number - 1);
         }
         throw new ResponseException(ResponseException.Code.ClientError,
@@ -193,4 +203,19 @@ public class ChessClient {
                 help - List commands
                 """;
     }
+
+    @Override
+    public void notify(ServerMessage message) {
+        switch (message.getServerMessageType()) {
+            case LOAD_GAME -> {
+                currentGame = ((LoadGameMessage) message).getGame();
+                System.out.println();
+                System.out.print(BoardPrinter.draw(currentGame.getBoard(), whiteBottom));
+            }
+            case NOTIFICATION -> System.out.print("\n" + ((NotificationMessage) message).getNotificationMessage());
+            case ERROR -> System.out.print("\n" + ((ErrorMessage) message).getErrorMessage());
+        }
+        printPrompt();
+    }
+
 }
