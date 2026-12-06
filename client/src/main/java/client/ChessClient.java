@@ -27,7 +27,7 @@ public class ChessClient implements ServerMessageObserver {
 
     private final ServerFacade server;
     private State state = State.SIGNED_OUT;
-    Scanner scanner = new Scanner(System.in);
+    private final Scanner scanner = new Scanner(System.in);
     private List<GameData> games = new ArrayList<>();
     private volatile ChessGame currentGame;
     private int currentGameID;
@@ -163,7 +163,7 @@ public class ChessClient implements ServerMessageObserver {
                     "The game number must be a positive integer.");
         }
         games = server.listGames();
-        if (number >= 1 && number < games.size()) {
+        if (number >= 1 && number <= games.size()) {
             return games.get(number - 1);
         }
         throw new ResponseException(ResponseException.Code.ClientError,
