@@ -5,8 +5,6 @@ import com.google.gson.Gson;
 import jakarta.websocket.*;
 import websocket.commands.UserGameCommand;
 import websocket.messages.NotificationMessage;
-import websocket.messages.ServerMessage;
-
 import java.io.IOException;
 import java.net.URI;
 import java.net.URISyntaxException;
@@ -37,7 +35,15 @@ public class WebsocketCommunicator extends Endpoint {
     @Override
     public void onOpen(Session session, EndpointConfig endpointConfig) {}
 
-    public void send(UserGameCommand command) {
+    public void send(UserGameCommand command) throws ResponseException {
+        try {
+            session.getBasicRemote().sendText(new Gson().toJson(command));
+        } catch (IOException ex) {
+            throw new ResponseException(ResponseException.Code.ServerError, ex.getMessage());
+        }
+    }
 
+    public void close() throws IOException {
+        session.close();
     }
 }
