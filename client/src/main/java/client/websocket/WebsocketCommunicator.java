@@ -35,7 +35,7 @@ public class WebsocketCommunicator extends Endpoint {
     }
 
     private ServerMessage parse(String json) {
-        ServerMessage.ServerMessageType type = new Gson().fromJson(json, ServerMessage.ServerMessageType.class);
+        ServerMessage.ServerMessageType type = new Gson().fromJson(json, ServerMessage.class).getServerMessageType();
         return switch (type) {
             case LOAD_GAME -> new Gson().fromJson(json, LoadGameMessage.class);
             case NOTIFICATION -> new Gson().fromJson(json, NotificationMessage.class);
