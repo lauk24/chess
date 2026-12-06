@@ -76,6 +76,9 @@ public class ChessClient implements ServerMessageObserver {
                 return switch(cmd) {
                     case "redraw" -> redraw();
                     case "move" -> move(params);
+                    case "highlight" -> highlight(params);
+                    case "resign" -> resign();
+                    case "leave" -> leave();
                     default -> help();
                 };
             }
