@@ -13,10 +13,7 @@ import websocket.messages.ServerMessage;
 
 import static ui.EscapeSequences.*;
 
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.List;
-import java.util.Scanner;
+import java.util.*;
 
 public class ChessClient implements ServerMessageObserver {
     private enum State {
@@ -234,15 +231,39 @@ public class ChessClient implements ServerMessageObserver {
         return "";
     }
 
-    private String highlight(String... params) {
-        return "";
+    private String highlight(String... params) throws ResponseException {
+        if (currentGame == null) {
+            throw new ResponseException(ResponseException.Code.ClientError,
+                    "The game has not loaded yet.");
+        }
+        if (params.length != 1) {
+            throw new ResponseException(ResponseException.Code.ClientError,
+                    "Expected: highlight <SQUARE>");
+        }
+        ChessPosition position = parsePosition(params[0]);
+        Set<ChessPosition> squares = new HashSet<>();
+        squares.add(position);
+        Collection<ChessMove> moves = currentGame.validMoves(position);
+        if (moves != null) {
+            for (ChessMove move : moves) {
+                squares.add(move.getEndPosition());
+            }
+        }
+        return BoardPrinter.draw(currentGame.getBoard(), whiteBottom, squares);
     }
 
-    private String resign() {
+    private String resign() throws ResponseException {
+        System.out.print("Are you sure you want to resign? (yes/no): ");
+        if (scanner.nextLine().trim().equalsIgnoreCase("yes")) {
+            server.resign(currentGameID);
+        }
         return "";
     }
-    private String leave() {
-        return "";
+    private String leave() throws ResponseException {
+        server.leave(currentGameID);
+        state = State.SIGNED_IN;
+        currentGame = null;
+        return "You left the game.";
     }
 
     private ChessPosition parsePosition(String posText) throws ResponseException {
