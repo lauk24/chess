@@ -231,6 +231,18 @@ public class ChessClient implements ServerMessageObserver {
             };
         }
         server.makeMove(currentGameID, new ChessMove(from, to, promotion));
+        return "";
+    }
+
+    private String highlight(String... params) {
+        return "";
+    }
+
+    private String resign() {
+        return "";
+    }
+    private String leave() {
+        return "";
     }
 
     private ChessPosition parsePosition(String posText) throws ResponseException {
