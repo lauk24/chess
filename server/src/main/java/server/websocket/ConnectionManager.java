@@ -16,7 +16,7 @@ public class ConnectionManager {
 
     public void sendTo(Connection connection, ServerMessage message) throws IOException {
         if (connection.isOpen()) {
-            connection.send(new Gson().toJson(message));
+            connection.send(message.toJson());
         }
     }
 
@@ -40,7 +40,7 @@ public class ConnectionManager {
                 continue;
             }
             try {
-                connection.send(new Gson().toJson(message));
+                connection.send(message.toJson());
             } catch (IOException ex) {
                 set.remove(connection);
             }

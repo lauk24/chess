@@ -6,6 +6,9 @@ import io.javalin.websocket.*;
 import model.AuthData;
 import model.GameData;
 import websocket.commands.UserGameCommand;
+import websocket.messages.*;
+import java.io.IOException;
+import java.util.Objects;
 
 
 public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsCloseHandler {
@@ -42,22 +45,41 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
                 case CONNECT -> connect(connection, auth.username(), game);
                 case MAKE_MOVE -> makeMove();
                 case LEAVE -> leave();
-                case RESIGN -> sendError();
+                case RESIGN -> resign();
             }
         } catch (Exception ex) {
-
+            sendError(connection, "Error: " + ex.getMessage());
         }
     }
 
-    private void connect(Connection connection, String username, GameData game) {
+    private void connect(Connection connection, String username, GameData game) throws IOException {
         connections.add(game.gameID(), connection);
+        connections.sendTo(connection, new LoadGameMessage(game.game()));
+
+        String msg;
+        if (username.equals(game.whiteUsername())) {
+            msg = username + " joined as white player";
+        } else if (username.equals(game.blackUsername())) {
+            msg = username + " joined as black player";
+        } else {
+            msg = username + " joined as observer";
+        }
+        connections.broadcast(game.gameID(), connection, new NotificationMessage(msg));
     }
 
     private void makeMove() {}
 
     private void leave() {}
 
-    private void sendError() {}
+    private void resign() {}
+
+    private void sendError(Connection connection, String errorMsg) {
+        try {
+            connections.sendTo(connection, new ErrorMessage(errorMsg));
+        } catch (IOException ex) {
+
+        }
+    }
 
     @Override
     public void handleClose(WsCloseContext ctx) {
