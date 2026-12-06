@@ -201,6 +201,14 @@ public class ChessClient implements ServerMessageObserver {
                 "Expected observe <NUMBER>");
     }
 
+    private String redraw() throws ResponseException {
+        if (currentGame == null) {
+            throw new ResponseException(ResponseException.Code.ClientError,
+                    "The game has not loaded yet.");
+        }
+        return BoardPrinter.draw(currentGame.getBoard(), whiteBottom);
+    }
+
     private String help() {
         if (state == State.SIGNED_OUT) {
             return """
@@ -208,6 +216,11 @@ public class ChessClient implements ServerMessageObserver {
                     login <USERNAME> <PASSWORD> - Login into account
                     quit - Exit program
                     help - List commands
+                    """;
+        }
+        if (state == State.PLAYING) {
+            return """
+                    
                     """;
         }
         return """
