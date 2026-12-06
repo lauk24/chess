@@ -191,8 +191,11 @@ public class ChessClient implements ServerMessageObserver {
     private String observeGame(String... params) throws ResponseException {
         if (params.length == 1) {
             var game = getGameFromString(params[0]);
-            return "Observing " + game.gameName() + ".\n"
-                    + BoardPrinter.draw(new ChessGame().getBoard(), true);
+            currentGameID = game.gameID();
+            whiteBottom = true;
+            server.connect(currentGameID);
+            state = State.PLAYING;
+            return "Observing " + game.gameName() + ".";
         }
         throw new ResponseException(ResponseException.Code.ClientError,
                 "Expected observe <NUMBER>");
