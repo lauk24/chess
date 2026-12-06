@@ -313,6 +313,7 @@ public class ChessClient implements ServerMessageObserver {
                 currentGame = ((LoadGameMessage) message).getGame();
                 System.out.println();
                 System.out.print(BoardPrinter.draw(currentGame.getBoard(), whiteBottom));
+                System.out.print("\n" + currentGame.getTeamTurn() + " to move");
             }
             case NOTIFICATION -> System.out.print("\n" + ((NotificationMessage) message).getNotificationMessage());
             case ERROR -> System.out.print("\n" + ((ErrorMessage) message).getErrorMessage());
