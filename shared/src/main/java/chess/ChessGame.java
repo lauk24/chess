@@ -1,6 +1,5 @@
 package chess;
 
-import java.awt.color.ICC_ColorSpace;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
@@ -17,11 +16,20 @@ public class ChessGame {
     private TeamColor teamTurn;
     private ChessBoard board;
     private final List<ChessMove> moveHistory = new ArrayList<>();
+    private boolean gameOver;
 
     public ChessGame() {
         board = new ChessBoard();
         board.resetBoard();
         teamTurn = TeamColor.WHITE;
+    }
+
+    public boolean isGameOver() {
+        return gameOver;
+    }
+
+    public void setGameOver(boolean gameOver) {
+        this.gameOver = gameOver;
     }
 
     /**
@@ -109,6 +117,9 @@ public class ChessGame {
      * @throws InvalidMoveException if move is invalid
      */
     public void makeMove(ChessMove move) throws InvalidMoveException {
+        if (gameOver) {
+            throw new InvalidMoveException("Game is over");
+        }
         ChessPosition pos = move.getStartPosition();
         ChessPiece piece = board.getPiece(pos);
         Collection<ChessMove> valid = validMoves(pos);

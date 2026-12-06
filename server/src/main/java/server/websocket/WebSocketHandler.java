@@ -1,4 +1,7 @@
 package server.websocket;
+import chess.ChessGame;
+import chess.ChessMove;
+import chess.InvalidMoveException;
 import com.google.gson.Gson;
 import dataaccess.AuthDAO;
 import dataaccess.DataAccessException;
@@ -6,7 +9,7 @@ import dataaccess.GameDAO;
 import io.javalin.websocket.*;
 import model.AuthData;
 import model.GameData;
-import websocket.commands.UserGameCommand;
+import websocket.commands.*;
 import websocket.messages.*;
 import java.io.IOException;
 import java.util.Objects;
@@ -44,9 +47,12 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
             }
             switch (command.getCommandType()) {
                 case CONNECT -> connect(connection, auth.username(), game);
-                case MAKE_MOVE -> makeMove();
+                case MAKE_MOVE -> {
+                    MakeMoveCommand moveCommand = new Gson().fromJson(ctx.message(), MakeMoveCommand.class);
+                    makeMove(connection, auth.username(), game, moveCommand.getChessMove());
+                }
                 case LEAVE -> leave(connection, auth.username(), game);
-                case RESIGN -> resign();
+                case RESIGN -> resign(auth.username(), game);
             }
         } catch (Exception ex) {
             sendError(connection, "Error: " + ex.getMessage());
@@ -67,7 +73,46 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
         connections.broadcast(game.gameID(), connection, new NotificationMessage(msg));
     }
 
-    private void makeMove() {}
+    private void makeMove(Connection connection, String username, GameData game, ChessMove move)
+            throws InvalidMoveException, DataAccessException, IOException {
+        ChessGame chess = game.game();
+        ChessGame.TeamColor userColor = null;
+        if (username.equals(game.whiteUsername())) {
+            userColor = ChessGame.TeamColor.WHITE;
+        } else if (username.equals(game.blackUsername())) {
+            userColor = ChessGame.TeamColor.BLACK;
+        }
+        if (userColor == null) {
+            throw new IllegalArgumentException("observers cannot make moves");
+        }
+        if (chess.isGameOver()) {
+            throw new IllegalArgumentException("game is over");
+        }
+        if (userColor != chess.getTeamTurn()) {
+            throw new IllegalArgumentException("not your turn");
+        }
+
+        chess.makeMove(move);
+        ChessGame.TeamColor next = chess.getTeamTurn();
+        String nextPlayer = (next == ChessGame.TeamColor.WHITE) ? game.whiteUsername() : game.blackUsername();
+        String msg = null;
+        if (chess.isInCheckmate(next)) {
+            chess.setGameOver(true);
+            msg = nextPlayer + " is in checkmate";
+        } else if (chess.isInStalemate(next)) {
+            chess.setGameOver(true);
+            msg = nextPlayer + " is in stalemate";
+        } else if (chess.isInCheck(next)) {
+            msg = nextPlayer + " is in check";
+        }
+        gameDAO.updateGame(game);
+
+        connections.broadcast(game.gameID(), null, new LoadGameMessage(chess));
+        connections.broadcast(game.gameID(), connection, new NotificationMessage(username + " moved " + move));
+        if (msg != null) {
+            connections.broadcast(game.gameID(), null, new NotificationMessage(msg));
+        }
+    }
 
     private void leave(Connection connection, String username, GameData game) throws DataAccessException, IOException {
         if (username.equals(game.whiteUsername())) {
@@ -79,7 +124,18 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
         connections.broadcast(game.gameID(), null, new NotificationMessage(username + " left the game"));
     }
 
-    private void resign() {}
+    private void resign(String username, GameData game) throws IOException, DataAccessException {
+        if (!(username.equals(game.whiteUsername()) || username.equals(game.blackUsername()))) {
+            throw new IllegalArgumentException("observers cannot resign");
+        }
+        if (game.game().isGameOver()) {
+            throw new IllegalArgumentException("game is already over");
+        }
+
+        game.game().setGameOver(true);
+        gameDAO.updateGame(game);
+        connections.broadcast(game.gameID(), null,  new NotificationMessage(username + " resigned"));
+    }
 
     private void sendError(Connection connection, String errorMsg) {
         try {
