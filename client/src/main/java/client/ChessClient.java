@@ -1,5 +1,8 @@
 package client;
 import chess.ChessGame;
+import chess.ChessMove;
+import chess.ChessPiece;
+import chess.ChessPosition;
 import client.websocket.ServerMessageObserver;
 import model.GameData;
 import ui.BoardPrinter;
@@ -209,6 +212,36 @@ public class ChessClient implements ServerMessageObserver {
         return BoardPrinter.draw(currentGame.getBoard(), whiteBottom);
     }
 
+    private String move (String... params) throws ResponseException {
+        if (params.length < 2 || params.length > 3) {
+            throw new ResponseException(ResponseException.Code.ClientError,
+                    "Expected: move <FROM> <TO> [QUEEN|ROOK|BISHOP|KNIGHT]");
+        }
+        ChessPosition from = parsePosition(params[0]);
+        ChessPosition to = parsePosition(params[1]);
+        ChessPiece.PieceType promotion = null;
+        if (params.length == 3) {
+            promotion = switch(params[2].toLowerCase()) {
+                case "queen" -> ChessPiece.PieceType.QUEEN;
+                case "rook" -> ChessPiece.PieceType.ROOK;
+                case "bishop" -> ChessPiece.PieceType.BISHOP;
+                case "knight" -> ChessPiece.PieceType.KNIGHT;
+                default -> throw new ResponseException(ResponseException.Code.ClientError,
+                        "Promotion must be queen, rook, bishop, or knight.");
+            };
+        }
+        server.makeMove(currentGameID, new ChessMove(from, to, promotion));
+    }
+
+    private ChessPosition parsePosition(String posText) throws ResponseException {
+        posText = posText.toLowerCase();
+        if (posText.length() != 2 || posText.charAt(0) < 'a' || posText.charAt(0) > 'h') {
+            throw new ResponseException(ResponseException.Code.ClientError,
+                    "Squares look like e2.");
+        }
+        return new ChessPosition(posText.charAt(1) - '0', posText.charAt(0) - 'a' + 1);
+    }
+
     private String help() {
         if (state == State.SIGNED_OUT) {
             return """
@@ -220,7 +253,12 @@ public class ChessClient implements ServerMessageObserver {
         }
         if (state == State.PLAYING) {
             return """
-                    
+                    redraw - Redraw the board
+                    move <FROM> <TO> [PROMOTION} - Make a move
+                    highlight <SQUARE> - Show all legal moves for a piece
+                    resign - Forfeit the game
+                    leave - Leave the game
+                    help - List commands
                     """;
         }
         return """
