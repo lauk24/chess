@@ -69,6 +69,16 @@ public class ChessClient implements ServerMessageObserver {
                     default -> help();
                 };
             }
+            if (state == State.PLAYING) {
+                return switch(cmd) {
+                    case "redraw" -> redraw();
+                    case "move" -> move(params);
+                    case "highlight" -> highlight(params);
+                    case "resign" -> resign();
+                    case "leave" -> leave();
+                    default -> help();
+                };
+            }
             return switch(cmd) {
                 case "logout" -> logout();
                 case "create" -> createGame(params);
@@ -168,8 +178,11 @@ public class ChessClient implements ServerMessageObserver {
                         "The color must be white or black.");
             }
             server.joinGame(game.gameID(), color);
-            return "Joined " + game.gameName() + " as " + color + ".\n"
-                    + BoardPrinter.draw(new ChessGame().getBoard(), color == ChessGame.TeamColor.WHITE);
+            currentGameID = game.gameID();
+            whiteBottom = (color == ChessGame.TeamColor.WHITE);
+            server.connect(currentGameID);
+            state = State.PLAYING;
+            return "Joined " + game.gameName() + " as " + color + ".";
         }
         throw new ResponseException(ResponseException.Code.ClientError,
                 "Expected: play <NUMBER> <WHITE|BLACK>");
